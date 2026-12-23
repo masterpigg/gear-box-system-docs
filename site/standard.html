@@ -35,7 +35,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
 <body>
 <main>
 <nav><a href="index.html">← All boxes</a></nav>
-<p class="note">The rules every box follows, as of model version 11e2a42. Names in <code>code</code> type are files in the OpenSCAD model.</p>
+<p class="note">The rules every box follows, as of model version d04abf6. Names in <code>code</code> type are files in the OpenSCAD model.</p>
 <h1 id="the-gear-box-standard">The Gear Box standard</h1>
 <p>Every box follows these rules, so any box sits beside any other and their
 gears mesh. The numbers live in <code>lib/gbs.scad</code>. A box made to these rules
@@ -53,21 +53,25 @@ needs no knowledge of its neighbors.</p>
   node (see "The deck").</li>
 </ul>
 <h2 id="keys-output-always-meets-input">Keys: output always meets input</h2>
-<p>Dovetail keys on the plinths lock neighbors together. You lower a box onto
-its neighbors from above; once it's down, it can't be pulled sideways.</p>
+<p>You lower a box beside its neighbors from above and it clicks. Then it can't be
+pulled sideways or lifted out, so you can pick up a whole layout
+(<code>docs/boxes/snap_latch.md</code>).</p>
 <ul>
-<li>Tongues stick out of the <strong>East and North</strong> plinth faces. Sockets are cut
-  into the <strong>West and South</strong> faces.</li>
-<li>E/W keys sit 12 mm north of each cell center. N/S keys sit 12 mm east of
-  it.</li>
-<li>A box that is turned a quarter, half or three-quarter turn can't sit down
-  beside another. Either two tongues meet, or a tongue meets solid plinth.
+<li><strong>Hooks:</strong> two L shapes on every cell side, in the gap between the walls,
+  hold neighbors at the grid's spacing with 0.15 mm of play.</li>
+<li><strong>Snap latch:</strong> a spring bolt on each <strong>East and North</strong> cell side goes into a
+  slot in the neighbor's <strong>West or South</strong> wall. A quarter turn of its knob, in the
+  lid's corner, draws the bolt and keeps it open. FORK's N side is the one
+  output with no latch.</li>
+<li><strong>Key:</strong> a tab on the plinth, 4 mm wide and 1.1 mm deep, 12 mm north of a cell's
+  center on E and 12 mm east of it on N, with a slot for it on W and S. A box that
+  is turned a quarter, half or three-quarter turn can't sit down beside another.
   <code>tools/check_fit.sh</code> checks this for every box.</li>
-<li>Key: 8 mm wide at the face, 3 mm deep, 5 mm tall, slope 1:6, with 0.15 mm
-  of clearance.</li>
+<li>The first design (<code>gbs_build = "solid"</code>) had a solid lid and a dovetail key at
+  the same places. It doesn't join a box of the new one.</li>
 </ul>
 <h2 id="the-deck-lock-a-layout-as-a-unit">The deck: lock a layout as a unit</h2>
-<p>The keys stop sideways motion, never lifting. To carry a layout, boxes
+<p>The latches hold neighbors to each other. To hold a layout to a base, boxes
 snap down onto a deck.</p>
 <ul>
 <li>Every grid node under a box has a socket in the bottom of the plinth:
@@ -228,7 +232,7 @@ about 0.92), and every stack adds a small fixed floor.</p>
   neighboring layers. Across a skipped layer, the smaller gear's teeth hang
   2.5 mm out over nothing.</li>
 <li>Gears stay 0.5 mm clear of the walls. Corner blocks (4 mm square) carry
-  2.5 mm pins into the lid.</li>
+  3 mm split pins that snap through the lid.</li>
 <li>A port's notch runs from the wall top down to just under its layer. Its
   width is the gear's chord at the inner face of the wall, plus 0.5 mm each
   side.</li>
