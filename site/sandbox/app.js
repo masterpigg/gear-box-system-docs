@@ -56,17 +56,12 @@
     swapbox: [["crank", 0, 1], ["swap", 1, 0], ["counter", 2, 1], ["tap", 1, 2], ["counter", 2, 2]],
     tally: [["crank", 0, 0], ["tally", 1, 0]],
     plot: [["crank", 0, 0], ["turn", 1, 0], ["tap", 0, 1], ["plot", 1, 1]],
-    // one MOTOR, three PLOTs: a square, a triangle and a sine on one time base
-    // (docs/boxes/branch.md)
-    // SKETCH (docs/boxes/sketch.md): a clock on paper, and one motor, three
-    // SKETCHes (square, triangle, sine), the WIRE pairs as WIRE 2s
+    // SKETCH (docs/boxes/sketch.md): a clock on paper; then one MOTOR and one
+    // wave box, on SKETCH and on PLOT (docs/boxes/plot.md): swap the wave box
+    // (SQUARE, RAMP, or a TURN under PLOT) for the next wave
     sketch: [["crank", 0, 0], ["tee", 1, 0], ["ramp", 2, 0], ["sketch", 1, 1]],
-    sketch3: [["motor", 0, 0], ["wire2", 2, 0], ["tee", 4, 0], ["wire2", 5, 0], ["turn", 7, 0],
-      ["tap", 1, 1], ["tee", 2, 1], ["square", 3, 1, { pair: 140, phase: 60 }], ["sketch", 2, 2],
-      ["tap", 4, 1], ["tee", 5, 1], ["ramp", 6, 1, { f: 0.5 }], ["sketch", 5, 2],
-      ["tap", 7, 1], ["tee", 8, 1], ["ramp", 9, 1, { f: "sine" }], ["sketch", 8, 2]],
-    threeplots: [["motor", 0, 0], ["bus", 1, 1], ["turn", 2, 1], ["branch", 1, 3], ["branch", 1, 4], ["square", 2, 3],
-      ["branch", 1, 5], ["ramp", 2, 5], ["tap", 1, 6], ["plot", 2, 2], ["plot", 2, 4], ["plot", 2, 6]],
+    sketch3: [["motor", 0, 0], ["ramp", 2, 0, { f: "sine" }], ["sketch", 1, 1]],
+    threeplots: [["motor", 0, 0], ["square", 2, 0], ["tap", 1, 1], ["plot", 2, 1]],
   // ---- kits (docs/boxes/KITS.md) ----
     kit_s1: [["crank", 0, 0], ["counter", 1, 0]],   // First Turns 1: Count your turns
     kit_s2: [["crank", 0, 0], ["double", 1, 0], ["quarter", 2, 0], ["counter", 3, 0]],   // First Turns 2: Faster and slower
