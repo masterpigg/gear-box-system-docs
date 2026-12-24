@@ -99,7 +99,7 @@
     kit_p5: [["crank", 0, 0], ["tee", 1, 0], ["beat", 2, 0], ["roll", 3, 0], ["tap", 1, 1], ["boom", 2, 1]],   // Party 5: The band
     clock: [["store", 0, 0], ["toll", 1, 0], ["escape", 2, 0]],
     keys: [["push", 0, 0], ["counter", 1, 0], ["flip", 0, 2], ["meter", 1, 2], ["click", 0, 4], ["counter", 1, 4]],
-    chance: [["crank", 0, 0], ["spin", 1, 0], ["fork", 2, 0], ["counter", 3, 0], ["tap", 2, 1], ["counter", 3, 1]],
+    chance: [["crank", 0, 0], ["spin", 1, 0], ["fork", 2, 0]],
     face: [["store", 0, 0], ["tee", 1, 0], ["escape", 2, 0], ["face", 1, 1]],
     adder: [["crank", 0, 1], ["adder", 1, 1], ["crank", 1, 0], ["double", 2, 2], ["counter", 3, 2], ["meter", 3, 0], ["quarter", 2, 0]],
   };
