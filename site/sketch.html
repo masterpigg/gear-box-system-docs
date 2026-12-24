@@ -167,7 +167,7 @@ row 0:    TAP   TEE  SQUARE  TAP   TEE   RAMP  TAP   TEE  RAMP sine
 row -1: [MOTOR]  WIRE WIRE  TEE  WIRE WIRE  TURN</pre>
   <figure><img src="boxes/sketch/img/three_cards.png" alt="Top view of the three cards: a square wave, a triangle wave and a sine wave, lined up."><figcaption>What the three cards show after about 4.5 turns of the line. All three start together and stay lined up, one cycle every 25 mm, because they share one shaft.</figcaption></figure>
   <div class="cols">
-    <div><h3>The torque budget fits</h3><p>A TAP restarts the budget. Each plotter's longest path is TAP 3 + TEE 3 + shaper 4 + SKETCH 5 = <b>15</b>, exactly the motor's 15. The power row is 4 + 3 + 4 + 3 = 14. Without the TAPs the third plot would be about 30 stages from the motor.</p></div>
+    <div><h3>Too much for one motor</h3><p>The motor pulls all three plotters and the power row at once: a load of <b>33.1</b> stages against its budget of 15. A TAP starts a row but adds no torque. One plotter on its own motor (MOTOR, TEE, shaper, SKETCH) is 13.7 and fits, so build it as three motors.</p></div>
     <div><h3>Comparing gear setups</h3><p>Put the setup you want to compare between the TEE and the shaper. That takes a cell, so change the shaper's plates instead, or change the time base. A ÷2 between TAP and TEE slows both time and signal, and the picture doesn't change at all. (Why not?)</p></div>
   </div>
 </section>

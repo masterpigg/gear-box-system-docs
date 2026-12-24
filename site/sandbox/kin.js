@@ -335,15 +335,46 @@
     return { ok, n, bad };
   }
 
+  // ---- how hard a drive has to pull (STANDARD.md "Torque budget") ------------
+  // One stage passes ETA of its torque and adds a small floor of its own. So a
+  // plain line of n stages pulls ETA^-n - 1 (in units of one floor), and any
+  // other load is told as the length of plain line that pulls as hard. In a
+  // plain line that is just the sum of the costs. Pulls ADD where a line
+  // splits, and are multiplied by the ratio where a box changes the speed.
+  const ETA = 0.86;
+  const pull = n => Math.pow(ETA, -n) - 1, stagesOf = p => Math.log(1 + p) / -Math.log(ETA);
+  // output over input speed at the pitch line, where it isn't x1 (at its
+  // fastest: GENEVA steps at up to x2.4, SHIFT is x1 in 2nd)
+  const RATIO = { quarter: 0.25, double: 2, half: 0.5, adder: 0.5, geneva: 2.4, spin: 6 };
+  // the outputs each input turns, where it isn't all of them
+  const CHANNEL = { wire: { W: ["E"], S: ["N"] }, meter: { W1: [], W2: [], S: ["N"] },
+    pole2: { W1: ["E1"], W2: ["E2"], S: ["N"] }, pole3: { W1: ["E1"], W2: ["E2"], W3: ["E3"], S: ["N"] },
+    steer: { W: ["E", "N"], S: [] } };
+  // work a box does beside its line: SWAP's toggle (docs/boxes/swap.md)
+  const SIDE = { swap: 5 };
+  // boxes that turn one output at a time
+  const EITHER = ["route", "steer", "swap", "fork"];
+  // the pull at a box's input, given the pull waiting at each of its outputs
+  function pullIn(bx, inp, waiting) {
+    const c = COST[bx.name], ch = CHANNEL[bx.name];
+    const outs = bx.kind === "draft" ? [] : ch ? ch[inp] || [] : bx.ports.filter(p => !p.input).map(p => p.id);
+    const perOut = typeof c === "object" && !perIn(bx);
+    const own = perOut ? Math.min(...Object.values(c)) : typeof c === "object" ? c[inp] || 3 : c || 3;
+    const ps = outs.map(o => (1 + (RATIO[bx.name] || 1) * (waiting[o] || 0)) * Math.pow(ETA, -(perOut ? c[o] - own : 0)) - 1);
+    const on = EITHER.includes(bx.name) ? Math.max(0, ...ps) : ps.reduce((a, b) => a + b, 0);
+    return Math.pow(ETA, -own) * (1 + on) - 1 + pull(SIDE[bx.name] || 0);
+  }
+
   // ---- a layout -------------------------------------------------------------
   // items: [{uid, name, x, y}] with x, y the box's south-west cell.
   // Returns the links, the issues and an evaluator for the drive angles.
   const COST = { // STANDARD.md "Torque budget" and docs/boxes/INDEX.md
-    wire: 2, wire2: 4, wire3: 6, pole2: 4, pole3: 6, branch: { E: 3, N: 3 }, tee: 3, turn: 3, tap: 3, reverse: 3, quarter: 3, riser: 4,
-    counter: 4, toll: 4, tally: 8, swap: 8, geneva: 3, ratchet: 3, adder: 5, escape: 2, shift: 5, double: 3, half: 3, cam: 2, yoke: 2, flywheel: 3, clutch: 3, trip: 2, governor: 3,
-    route: 3, pick: 3, steer: 3, square: 4, ramp: 4,
+    wire: 2, wire2: 4, wire3: 6, branch: 3, tee: 3, turn: 3, tap: 3, reverse: 3, quarter: 3, riser: 4,
+    counter: 4, toll: 4, tally: 8, swap: 3, geneva: 3, ratchet: 3, adder: 5, escape: 2, shift: 5, double: 3, half: 3, cam: 2, yoke: 2, flywheel: 3, clutch: 3, trip: 2, governor: 3,
+    route: 3, pick: 3, square: 4, ramp: 4,
     // a box whose inputs cost differently: a cost per port
     plot: { W: 7, S: 3 }, sketch: { SX: 5, SY: 5 }, meter: { W1: 2, W2: 2, S: 5 },
+    pole2: { W1: 2, W2: 2, S: 4 }, pole3: { W1: 2, W2: 2, W3: 2, S: 6 }, steer: { W: 3, S: 2 },
     // FACE: 8 meshes by count, but it loads the line like a 3 (docs/boxes/face.md,
     // "Torque cost"); Paul's call, 2026-10-27, until a print says otherwise
     face: 3,
@@ -457,13 +488,12 @@
 
     const inLinks = new Map(items.map(it => [it.uid, links.filter(L => L.to === it.uid)]));
 
-    // drives that reach each box, torque path cost, meshes from the drive
+    // drives that reach each box, meshes from the drive
     const info = new Map();
     for (const u of order) {
       const it = by.get(u), bx = boxes[it.name];
-      const I = { drives: new Set(), cost: 0, budget: Infinity, depth: {} };
+      const I = { drives: new Set(), load: 0, budget: Infinity, depth: {} };
       if (bx.drive) { I.drives.add(u); I.budget = BUDGET[bx.name]; for (const k of { crank: ["K"], motor: ["M"], store: ["B"], brain: ["M1", "M2"], cbdrive: ["M1", "M2"] }[it.name] || ["K"]) I.depth[k] = 0; }
-      let up = 0;
       for (const L of inLinks.get(u)) {
         const J = info.get(L.from);
         // a port is driven when a drive reaches it: its depth is known
@@ -477,17 +507,9 @@
           continue;
         }
         for (const d of J.drives) I.drives.add(d);
-        up = Math.max(up, (J.costOut ? J.costOut[L.out] : J.cost) + (perIn(bx) ? COST[it.name][L.inp] || 3 : 0));
         I.budget = Math.min(I.budget, J.budget);
         I.depth[L.inp] = J.depth[L.out] + 1;
       }
-      I.cost = bx.drive ? 0 : it.name === "tap" ? COST.tap : perIn(bx) ? up : typeof COST[it.name] === "object" ? up + Math.max(...Object.values(COST[it.name])) : up + (COST[it.name] || 3);
-      if (!bx.drive && typeof COST[it.name] === "object" && !perIn(bx)) {
-        I.costOut = {};
-        for (const k in COST[it.name]) I.costOut[k] = up + COST[it.name][k];
-      }
-      // BRANCH: E starts a new path, as a TAP's does; N carries the line on
-      if (it.name === "branch") { I.cost = up + COST.branch.N; I.costOut = { E: COST.branch.E, N: up + COST.branch.N }; }
       // meshes from the drive, through the box's train (a switch or a clock:
       // input to output, three meshes; the moving idler isn't in the train)
       const edges = SPECIAL_EDGES[it.name] || bx.train;
@@ -498,17 +520,39 @@
       }
       info.set(u, I);
     }
+    // the load, from the far ends back to the drives, in stages: what a box
+    // and everything after it asks at its input (at a drive: at its ports).
+    // A TAP or a BRANCH is only gears: it passes the pull on like any box.
+    const at = new Map();                  // "uid:port" -> the pull there
+    for (const u of order.slice().reverse()) {
+      const it = by.get(u), bx = boxes[it.name], waiting = {};
+      for (const p of bx.ports) if (!p.input) {
+        const L = outs.get(u + ":" + p.id);
+        waiting[p.id] = L && L.to ? at.get(L.to + ":" + L.inp) || 0 : 0;
+      }
+      let most = 0;
+      if (bx.drive) {
+        most = Object.values(waiting).reduce((a, b) => a + b, 0);
+        // BRAIN's sensed inputs: two stages each, and nothing goes through
+        for (const L of inLinks.get(u)) at.set(u + ":" + L.inp, pull(2));
+      } else for (const L of inLinks.get(u)) if (info.get(L.from).depth[L.out] !== undefined) {
+        const p = pullIn(bx, L.inp, waiting);
+        at.set(u + ":" + L.inp, p); most = Math.max(most, p);
+      }
+      info.get(u).load = Math.round(stagesOf(most) * 10) / 10;
+      info.get(u).waiting = waiting;
+    }
     for (const u of order) {
       const it = by.get(u), bx = boxes[it.name], I = info.get(u);
       if (!I.drives.size) continue;
-      if (I.cost > I.budget)
-        issues.push({ level: "error", uids: [u], text: bx.label + ": path cost " + I.cost + " is over the drive's budget of " +
-          I.budget + " stages. Put a TAP on the N/S power line before it, or add a drive." });
+      if (bx.drive && I.load > I.budget)
+        issues.push({ level: "error", uids: [u].concat(links.filter(L => L.from === u).map(L => L.to)), text: bx.label + ": its load is " + I.load +
+          " stages, over its budget of " + I.budget + ". Everything it turns counts, on every branch, and a TAP carries the pull on. Take a box off, " +
+          "move a speed-up to the end of its row, or give a branch its own drive." });
       // PUSH and FLIP: the band pulls the line back, and it is weak
-      const back = [...I.drives].map(d => by.get(d)).filter(d => d.name === "push" || d.name === "flip");
-      if (!bx.drive && back.length && I.cost > KEY_RETURN && I.cost <= I.budget)
-        issues.push({ level: "warn", uids: [u, back[0].uid], text: bx.label + ": path cost " + I.cost + " from " + boxes[back[0].name].label +
-          ". The key presses up to " + BUDGET[back[0].name] + ", but its band only pulls " + KEY_RETURN + " back: past that, the key stays in when you let go. CLICK doesn't pull back at all, so it has the press budget only." });
+      if ((it.name === "push" || it.name === "flip") && I.load > KEY_RETURN && I.load <= I.budget)
+        issues.push({ level: "warn", uids: [u], text: bx.label + ": its load is " + I.load + " stages. The key presses up to " + I.budget +
+          ", but its band only pulls " + KEY_RETURN + " back: past that, the key stays in when you let go. CLICK doesn't pull back at all, so it has the press budget only." });
       // (the sound boxes' "dials" carry their rhythm wheels: nothing to read)
       const reads = ["beat", "boom", "roll", "dynamo"].includes(it.name) ? [] : Object.values(bx.st).filter(s => s.top === "dial" || s.top === "wheel");
       // dials: the farthest. Digit wheels: the lowest digit (the carry locks
@@ -640,7 +684,7 @@
     return out;
   }
 
-  const api = { KEY, BRAIN_DRIVE, keyStroke, spinResult, prep, spins, swRests, defaults, SWITCH, CLOCK, linkSpin, meshSpin, selfTest, analyze, evaluate, origin, occupied, refRoots, COST, BUDGET, READ_MESHES };
+  const api = { KEY, BRAIN_DRIVE, keyStroke, spinResult, prep, spins, swRests, defaults, SWITCH, CLOCK, linkSpin, meshSpin, selfTest, analyze, evaluate, origin, occupied, refRoots, COST, SIDE, BUDGET, RATIO, READ_MESHES, pull, stagesOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.GBSKin = api;
 })(typeof window !== "undefined" ? window : this);

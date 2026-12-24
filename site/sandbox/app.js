@@ -1155,7 +1155,7 @@
   function renderInspector() {
     const el = $("inspect");
     const it = items.find(i => i.uid === selected);
-    if (!it) { el.className = "muted"; el.innerHTML = "Click a box to see its ports, speeds and path cost."; return; }
+    if (!it) { el.className = "muted"; el.innerHTML = "Click a box to see its ports, speeds and load."; return; }
     el.className = "";
     const bx = BOXES[it.name], I = A.info.get(it.uid) || { drives: new Set() };
     const doc = REPO + (DOC[it.name] || it.name) + ".html";
@@ -1163,7 +1163,7 @@
     h += `<div class="muted" style="margin:2px 0 8px">${it.name} at cell (${it.x}, ${it.y}) · ${bx.cells[0]}×${bx.cells[1]} · <a href="${doc}" target="_blank" rel="noopener">design doc</a></div>`;
     h += `<div class="kv">`;
     if (bx.drive) {
-      h += `<span>Budget</span><span>${K.BUDGET[it.name]} stages</span>`;
+      h += `<span>Load</span><span style="color:${I.load > I.budget ? "var(--err)" : "inherit"}">${I.load} of its ${K.BUDGET[it.name]} stages</span>`;
       if (it.name === "store") h += `<span>Knob</span><span><button data-sto="wind" style="padding:2px 8px">Wind ¼ turn</button> <button data-sto="full" style="padding:2px 8px">Wind it right up</button></span>` +
         `<span>Plunger</span><span><button data-sto="up" class="${it.set.up ? "on" : ""}" style="padding:2px 8px">${it.set.up ? "Let go" : "Lift it: run"}</button></span>`;
       else h += `<span>Drive</span><span>` + (K.KEY[it.name] ? [[1, "Keep pressing"], [0, "Hold"]] : [[1, "Run"], [0, "Hold"], [-1, "Reverse"]]).map(([m, t]) =>
@@ -1171,7 +1171,7 @@
     } else if (I.drives.size) {
       const names = [...I.drives].map(d => BOXES[items.find(i => i.uid === d).name].label + " (" + items.find(i => i.uid === d).x + ", " + items.find(i => i.uid === d).y + ")");
       h += `<span>Driven by</span><span>${names.join(", ")}</span>`;
-      h += `<span>Path cost</span><span style="color:${I.cost > I.budget ? "var(--err)" : "inherit"}">${I.cost} of ${I.budget} stages${it.name === "tap" ? " (a tap starts a new path)" : ""}</span>`;
+      h += `<span>Load from here on</span><span>${I.load} stages</span>`;
     } else h += `<span>Driven by</span><span class="idle">nothing: no drive reaches it</span>`;
     h += `<span>Box cost</span><span>${bx.drive ? "–" : costText(it.name) + " stages"}</span>`;
     h += settingsHtml(it);
@@ -1198,8 +1198,7 @@
   // a box's cost, or each input's ("W 3 · S 5")
   function costText(n) {
     const c = K.COST[n];
-    if (n === "branch") return "3 · N +3";   // E starts afresh, as a TAP's does
-    return typeof c === "object" ? Object.entries(c).map(([p, x]) => p + " " + x).join(" · ") : c || "?";
+    return typeof c === "object" ? Object.entries(c).map(([p, x]) => p + " " + x).join(" · ") : (c || "?") + (K.SIDE[n] ? " + " + K.SIDE[n] : "");
   }
   // the knob of a switch, the plates of a clock
   function settingsHtml(it) {
