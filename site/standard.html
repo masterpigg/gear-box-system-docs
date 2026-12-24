@@ -35,7 +35,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
 <body>
 <main>
 <nav><a href="index.html">← All boxes</a></nav>
-<p class="note">The rules every box follows, as of model version d04abf6. Names in <code>code</code> type are files in the OpenSCAD model.</p>
+<p class="note">The rules every box follows, as of model version da5bf85. Names in <code>code</code> type are files in the OpenSCAD model.</p>
 <h1 id="the-gear-box-standard">The Gear Box standard</h1>
 <p>Every box follows these rules, so any box sits beside any other and their
 gears mesh. The numbers live in <code>lib/gbs.scad</code>. A box made to these rules
@@ -162,9 +162,10 @@ is.</p>
   forward at x1.</li>
 <li><strong>N/S is also the power line.</strong> Every drive box feeds N at x1 as well as
   E. A column of wire boxes carries that north, and a <strong>tap</strong> box (S in,
-  E out, the turn box mirrored) restarts a row with fresh torque at x1.
-  A box that needs force (a carry, a Geneva, a clutch) sits behind a tap,
-  not five boxes down a row. A tap repeats only the x1 signal; a box that
+  E out, the turn box mirrored) starts a new row from it at x1.
+  A box that needs force (a carry, a Geneva, a clutch) sits on a short row
+  behind a tap, not five boxes down a long one: fewer boxes stand between it
+  and the drive. A tap is only gears, so the drive still pulls the whole row. A tap repeats only the x1 signal; a box that
   needs a different signal re-driven needs a second drive box.</li>
 </ul>
 <h2 id="torque-budget">Torque budget</h2>
@@ -174,15 +175,29 @@ in <strong>stages</strong>: one stage is one mesh plus one pin. A dry printed st
 about 0.92), and every stack adds a small fixed floor.</p>
 <ul>
 <li><strong>Every box declares a cost</strong> in stages along its path: wire 2, tee 3,
-  turn 3, tap 3, reverse 3, quarter 3, bus 3 (5 to its upper outputs), meter 2 (5 on the line), branch 3 (3
-  on north), long wires 2 a cell, riser 4, counter 4,
+  turn 3, tap 3, reverse 3, quarter 3, bus 3 (5 to its upper outputs), meter 2 (5 on the line), branch 3,
+  long wires 2 a cell, riser 4, counter 4,
   Geneva 3, ratchet 3, clutch 3, adder 5. The cost goes in the catalog
-  comment and in the README table.</li>
-<li><strong>Every drive declares a budget</strong>: crank 20, motor 15. Set these from
-  the first prints (hang a weight from the crank knob and find the lightest
-  that keeps the chain turning) and correct this list.</li>
-<li><strong>Rule:</strong> along any path from a drive, the summed cost of the boxes may
-  not exceed the drive's budget. Taps and extra drives start a new path.</li>
+  comment and in the README table. <code>COST</code> in <code>sim/kin.js</code> is the full list.</li>
+<li><strong>Every drive declares a budget</strong>: crank 20, motor 15, spring 6, push
+  boxes 12. Set these from the first prints (hang a weight from the crank
+  knob and find the lightest that keeps the chain turning) and correct this
+  list. The crank's 20 counts on the PTFE film: with dry pins, plan on 15.</li>
+<li><strong>Rule: a drive pulls everything it turns.</strong> Its <em>load</em>, over all its
+  outputs and every branch, may not exceed its budget. A tap or a branch is
+  only gears and adds no torque; only another drive does.</li>
+<li><strong>Adding it up by hand:</strong></li>
+<li>One row: add the costs.</li>
+<li>Where the line splits (a tee, a bus, a tap beside the drive's own row):
+    take the heavier branch and add the lighter one, but never more than 5.</li>
+<li>Where a box speeds the line up: add 5 for each doubling (x2 is 5, SPIN's
+    x6 is 13) to what comes after it. A slow-down makes what comes after it lighter;
+    by hand, leave that out and be on the safe side.</li>
+<li>This never comes out too low. The sandbox works it out exactly.</li>
+<li><strong>Why it isn't a plain sum:</strong> each stage passes 0.86 of its torque, so a row of n
+  stages pulls 0.86^-n - 1, in units of one stage's own drag. Pulls add at a
+  split and are multiplied by the speed ratio; the sandbox then says the total as the
+  length of plain row that pulls as hard. Doubling a pull adds at most 4.6 stages.</li>
 <li><strong>Readings:</strong> backlash is about 0.2 mm per mesh at the pitch line, 1.4
   degrees on a 16-tooth gear, and it shows on reversal. A dial or counter
   sits within 8 meshes of its drive, or its lid carries a "±" mark.</li>
